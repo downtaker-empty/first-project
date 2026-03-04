@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GeoJSON Processor</title>
+<style>
+body {
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+background: url('https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExaDhndGw0OXJ2bW43azJoNzVxOWp4YXBndThmaHd0ZjYwb2Vjemw0cSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/IHvFjYbR4z6zb4Z1f5/giphy.gif') no-repeat center center fixed;
+margin: 0;
+background-size: cover;
+padding: 20px;
+color: #a68c4a;
+font-size: 1.1em;
+min-height: 100vh;
+box-sizing: border-box;
+ }
+.page-container {
+width: 100%;
+display: flex;
+gap: 40px;
+animation: fadeIn 1s ease-in;
+min-height: calc(100vh - 40px);
+}
+.input-container, .output-container {
+flex: 1;
+background: rgba(20, 20, 20, 0.9);
+padding: 40px;
+border-radius: 12px;
+box-shadow: 0 0 20px rgba(166, 140, 74, 0.3), inset 0 0 20px rgba(166, 140, 74, 0.1);
+transition: box-shadow 0.3s ease;
+box-sizing: border-box;
+}
+.input-container:hover, .output-container:hover {
+box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+}
+h3{
+color: #a68c4a;
+ }
+h1 {
+text-align: center;
+color: #a68c4a;
+margin-bottom: 30px;
+font-weight: 700;
+font-size: 2.2em;
+background: linear-gradient(90deg, transparent, #a68c4a, transparent);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+ }
+label {
+font-weight: 600;
+display: block;
+margin-bottom: 10px;
+color: #a68c4a;
+font-size: 1.1em;
+ }
+input[type="file"] {
+width: 100%;
+padding: 15px;
+border-radius: 8px;
+border: 2px solid #a68c4a;
+font-family: monospace;
+font-size: 14px;
+color: #d7c49e;
+box-sizing: border-box;
+transition: all 0.3s ease;
+background: rgba(42, 31, 8, 0.8);
+margin-bottom: 10px;
+cursor: pointer;
+}
+input[type="file"]:hover {
+border-color: #f0e68c;
+outline: none;
+box-shadow: 0 0 10px rgba(240, 230, 140, 0.4);
+background: rgba(58, 42, 10, 0.9);
+}
+textarea, input[type="text"], select {
+width: 100%;
+padding: 15px;
+border-radius: 8px;
+border: 2px solid #a68c4a;
+font-family: monospace;
+font-size: 17px;
+color: #d7c49e;
+box-sizing: border-box;
+transition: all 0.3s ease;
+background: rgba(42, 31, 8, 0.8);
+margin-bottom: 10px;
+}
+textarea:focus, input[type="text"]:focus, select:focus {
+border-color: #f0e68c;
+outline: none;
+box-shadow: 0 0 10px rgba(240, 230, 140, 0.4);
+background: rgba(58, 42, 10, 0.9);
+}
+textarea {
+min-height: 180px;
+resize: vertical;
+}
+input[type="text"] {
+min-height: 20px;
+}
+select {
+min-height: auto;
+}
+button {
+padding: 12px 25px;
+background: linear-gradient(to bottom, #3a2a0a, #2a1f08);
+color: #d7c49e;
+border: 1px solid #a68c4a;
+border-radius: 5px;
+font-family: 'Cinzel', serif;
+font-size: 1.1rem;
+cursor: pointer;
+transition: all 0.3s ease;
+position: relative;
+overflow: hidden;
+text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+margin-left: 10px;
+visibility: hidden;
+ }
+button:hover {
+transform: translateY(-3px);
+box-shadow: 0 5px 15px rgba(166, 140, 74, 0.4);
+color: #f0e68c;
+ }
+#copy-btn {
+background-color: #2980b9;
+border-color: #1c5d8a;
+ }
+#copy-btn:hover {
+background-color: #1c5d8a;
+box-shadow: 0 6px 15px rgba(41, 128, 185, 0.4);
+ }
+.options-row {
+display: flex;
+align-items: center;
+gap: 15px;
+ }
+.options-row label {
+display: flex;
+align-items: center;
+gap: 5px;
+ }
+.options-row label.select-label {
+margin-left: auto;
+ }
+/* Стили для переключателя (toggle switch) */
+.switch {
+position: relative;
+display: inline-block;
+width: 60px;
+height: 34px;
+}
+.switch input {
+opacity: 0;
+width: 0;
+height: 0;
+}
+.slider {
+position: absolute;
+cursor: pointer;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background-color: #ccc;
+transition: .4s;
+border-radius: 34px;
+}
+.slider:before {
+position: absolute;
+content: "";
+height: 26px;
+width: 26px;
+left: 4px;
+bottom: 4px;
+background-color: white;
+transition: .4s;
+border-radius: 50%;
+}
+input:checked + .slider {
+background-color: #a68c4a;
+}
+input:focus + .slider {
+box-shadow: 0 0 1px #a68c4a;
+}
+input:checked + .slider:before {
+transform: translateX(26px);
+}
+.slider:hover {
+background-color: #f0e68c;
+}
+input:checked + .slider:hover {
+background-color: #d7c49e;
+}
+.output-section ul {
+list-style: none;
+padding: 0;
+margin: 0;
+ }
+.output-section ul li {
+margin-bottom: 20px;
+ }
+#result-output {
+background: rgba(42, 31, 8, 0.8);
+border: 2px solid #a68c4a;
+color: #d7c49e;
+}
+@media (max-width: 768px) {
+.page-container {
+flex-direction: column;
+gap: 20px;
+min-height: auto;
+}
+.input-container, .output-container {
+padding: 20px;
+}
+h1 {
+font-size: 1.8em;
+ }
+textarea, input[type="text"], select {
+min-height: 120px;
+ }
+button {
+width: 100%;
+margin-left: 0;
+margin-top: 10px;
+ }
+#geojson-input {
+max-width: 100%;
+ }
+ }
+@keyframes fadeIn {
+ from { opacity: 0; transform: translateY(20px); }
+ to { opacity: 1; transform: translateY(0); }
+ }
+</style>
+</head>
+<body>
+<div class="page-container">
+<div class="input-container">
+<h1>GeoJSON Processor</h1>
+<div class="input-section">
+<label for="geojson-input">Upload GeoJSON File:</label>
+<input type="file" id="geojson-input" accept=".geojson,.json" />
+<h3>Or paste GeoJSON directly:</h3>
+<textarea id="geojson-text" placeholder="Paste your GeoJSON here..."></textarea>
+<div class="options-row">
+<label class="switch">
+<input type="checkbox" id="add-crs-checkbox">
+<span class="slider"></span>
+</label>
+<span>Add CRS to geometry</span>
+<label for="epsg-select" class="select-label">
+ Select EPSG:
+<select id="epsg-select">
+<option value="urn:ogc:def:crs:EPSG::3857">EPSG:3857</option>
+<option value="urn:ogc:def:crs:EPSG::4326">EPSG:4326</option>
+</select>
+</label>
+</div>
+<h3>Attribute to process in options:</h3>
+<input type="text" id="attribute-name" placeholder="Enter attribute name, e.g. stud_type" />
+<h3>Delimiter:</h3>
+<select id="delimiter-select">
+<option value=",">Comma (,)</option>
+<option value=";">Semicolon (;)</option>
+</select>
+<button id="process-btn" style="visibility: visible;">Process GeoJSON</button>
+</div>
+</div>
+<div class="output-container">
+<div class="output-section">
+<ul>
+<li><label for="result-output">Processed Result:</label></li>
+<li><textarea id="result-output" cols="60" rows="12" readonly></textarea></li>
+<li>
+<button id="download-btn">Download GeoJSON</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<script>
+(() => {
+const fileInput = document.getElementById('geojson-input');
+const textInput = document.getElementById('geojson-text');
+const resultOutput = document.getElementById('result-output');
+const downloadBtn = document.getElementById('download-btn');
+
+const addCrsCheckbox = document.getElementById('add-crs-checkbox');
+const epsgSelect = document.getElementById('epsg-select');
+const attributeNameInput = document.getElementById('attribute-name');
+const delimiterSelect = document.getElementById('delimiter-select');
+let processedGeoJSON = null;
+
+// Максимальная длина текста для отображения в textarea (чтобы избежать краша)
+const MAX_DISPLAY_LENGTH = 10000;
+
+// Показывает или скрывает кнопки скачивания
+const toggleActionButtons = (show) => {
+    const visibility = show ? 'visible' : 'hidden';
+    downloadBtn.style.visibility = visibility;
+};
+
+// Показывает ошибку и скрывает кнопки
+const showError = (message) => {
+    resultOutput.value = message;
+    toggleActionButtons(false);
+    processedGeoJSON = null;
+};
+
+// Обрабатывает GeoJSON данные
+const processData = (data) => {
+    try {
+        if (!data || typeof data !== 'object' || !data.type) {
+            throw new Error('Invalid GeoJSON data');
+        }
+        const addCrs = addCrsCheckbox.checked;
+        const selectedEPSG = epsgSelect.value;
+        const attrName = attributeNameInput.value.trim();
+        const delimiter = delimiterSelect.value;
+        const features = Array.isArray(data.features) ? data.features : [];
+        const response = {
+            type: data.type,
+            ...(addCrs && { crs: { type: "name", properties: { name: selectedEPSG } } }),
+            features: features.map(feature => {
+                const geometry = feature.geometry || {};
+                const properties = feature.properties || {};
+                const geometryWithCrs = addCrs ? { ...geometry, crs: { type: "name", properties: { name: selectedEPSG } } } : geometry;
+                const subcategory = feature.properties.subcategory || 1;
+                // Объединяем options и остальные свойства
+                let options = {};
+                if (properties.options && typeof properties.options === 'object' && properties.options !== null) {
+                    options = { ...properties.options };
+                    for (const key in properties) {
+                        if (key !== 'options') options[key] = properties[key];
+                    }
+                } else {
+                    options = { ...properties };
+                }
+                // Обработка указанного атрибута в options
+                if (attrName && options[attrName] !== undefined) {
+                    let attrValue = options[attrName];
+                    if (typeof attrValue === 'string') {
+                        attrValue = attrValue.split(delimiter).map(s => s.trim()).filter(Boolean);
+                    } else if (Array.isArray(attrValue)) {
+                        attrValue = attrValue.flat(Infinity).filter(Boolean);
+                    }
+                    if (attrValue.length > 0) {
+                        options[attrName] = attrValue;
+                    }
+                }
+                // Удаление определённого поля
+                delete options.subcategory;
+                return {
+                    type: "Feature",
+                    geometry: geometryWithCrs,
+                    properties: {
+                        subcategory: subcategory,
+                        options
+                    }
+                };  
+            })
+        };
+        processedGeoJSON = response;
+        const jsonString = JSON.stringify(response, null, 2);
+        // Ограничение отображения для предотвращения краша
+        if (jsonString.length > MAX_DISPLAY_LENGTH) {
+            resultOutput.value = `Processed successfully! (Output too large to display: ${jsonString.length} characters. Use "Download GeoJSON" to get the full result.)`;
+        } else {
+            resultOutput.value = jsonString;
+        }
+        toggleActionButtons(true);
+    } catch (err) {
+        showError(`Processing error: ${err.message}`);
+    }
+};
+
+// Читает файл и запускает обработку
+const readFileAndProcess = (file) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            processData(data);
+        } catch (err) {
+            showError(`Error parsing file: ${err.message}`);
+        }
+    };
+    reader.readAsText(file);
+};
+
+// Обработчик кнопки "Process GeoJSON"
+document.getElementById('process-btn').addEventListener('click', () => {
+    if (fileInput.files.length > 0) {
+        readFileAndProcess(fileInput.files[0]);
+    } else if (textInput.value.trim()) {
+        try {
+            const data = JSON.parse(textInput.value);
+            processData(data);
+        } catch (err) {
+            showError(`Error parsing text input: ${err.message}`);
+        }
+    } else {
+        showError('Please provide either a GeoJSON file or paste GeoJSON text');
+    }
+});
+
+// Обработчик кнопки скачивания
+downloadBtn.addEventListener('click', () => {
+    if (!processedGeoJSON) return;
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(processedGeoJSON, null, 2));
+    const a = document.createElement('a');
+    a.href = dataStr;
+    a.download = 'processed.geojson';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+});
+
+})();
+</script>
+</body>
+</html>
